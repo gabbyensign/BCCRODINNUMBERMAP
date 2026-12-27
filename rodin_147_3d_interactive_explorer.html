@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Body-Centered Cubic (BCC) Rodin 147 3D Number Map — Interactive Explorer</title>
+    <meta name="description" content="Interactive Body-Centered Cubic (BCC) Rodin 147 3D Number Map Explorer by Gabrielle Ensign (BehindEverySunflower.com).">
+    <!-- Tailwind CSS for clean, responsive scientific UI (with built-in CSS fallbacks below) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* Core layout & fallback styling (ensures clean UI even if CDN stylesheets are unavailable) */
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #ffffff;
+            color: #111827;
+        }
+        body {
+            display: flex;
+            flex-direction: row;
+        }
+        #sidebar {
+            width: 282px;
+            flex-shrink: 0;
+            height: 100%;
+            background-color: #f8fafc;
+            border-right: 1px solid #cbd5e1;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            padding: 14px;
+            gap: 14px;
+        }
+        main {
+            position: relative;
+            flex: 1 1 auto;
+            height: 100%;
+            background-color: #ffffff;
+            overflow: hidden;
+        }
+        #sidebar::-webkit-scrollbar {
+            width: 6px;
+        }
+        #sidebar::-webkit-scrollbar-track {
+            background: #f8fafc;
+        }
+        #sidebar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        #sidebar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .layer-check, .extent-radio {
+            accent-color: #1d4ed8;
+            width: 15px;
+            height: 15px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .layer-subtext {
+            display: block;
+            font-size: 10px;
+            line-height: 1.25;
+            color: #64748b;
+            font-weight: 500;
+            margin-top: 1px;
+        }
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+        }
+        #canvas-container canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            outline: none;
+        }
+        #node-tooltip {
+            pointer-events: none;
+            position: fixed;
+            z-index: 50;
+            background: rgba(15, 23, 42, 0.95);
+            color: #ffffff;
+            font-size: 12px;
+            border-radius: 8px;
+            padding: 8px 11px;
+            border: 1px solid #334155;
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+            line-height: 1.45;
+            max-width: 240px;
+        }
+        #offline-warning {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            max-width: 440px;
+            background: #fffbeb;
+            border: 1px solid #f59e0b;
+            color: #92400e;
+            padding: 16px 20px;
+            border-radius: 12px;
+            text-align: center;
+            font-size: 13px;
+            line-height: 1.5;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+            z-index: 25;
+        }
+        .preset-btn.active-preset {
+            background-color: #dbeafe !important;
+            border-color: #2563eb !important;
+            box-shadow: inset 0 0 0 1px #2563eb;
+        }
+        .preset-btn.active-axial {
+            background-color: #7c3aed !important;
+            border-color: #5b21b6 !important;
+            color: #ffffff !important;
+        }
+        @media (max-width: 767px) {
+            body {
+                flex-direction: column;
+            }
+            #sidebar {
+                position: fixed;
+                top: 0;
+                bottom: 0;
+                left: 0;
+                z-index: 30;
+            }
+        }
+    </style>
+    <!-- ES Module Import Map for Three.js v0.160.0 & OrbitControls -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+</head>
+<body class="flex flex-col md:flex-row w-full h-full bg-white text-slate-900 select-none">
+
+    <!-- Mobile Sidebar Toggle Button -->
+    <button id="mobile-menu-btn"
+            class="md:hidden fixed top-3 left-3 z-40 bg-slate-50 border border-slate-300 text-slate-800 font-semibold text-xs px-3 py-2 rounded-lg shadow-sm active:bg-slate-200">
+        ☰ Controls
+    </button>
+
+    <!-- Left Control Sidebar (~282px) -->
+    <aside id="sidebar"
+           class="fixed md:static inset-y-0 left-0 z-30 w-[282px] shrink-0 h-full bg-[#F8FAFC] border-r border-[#CBD5E1] flex flex-col overflow-y-auto p-3.5 gap-3.5 transform -translate-x-full md:translate-x-0 transition-transform duration-200 ease-out shadow-lg md:shadow-none">
+
+        <!-- Mobile Close Header -->
+        <div class="flex md:hidden items-center justify-between border-b border-slate-200 pb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Explorer Controls</span>
+            <button id="mobile-close-btn" class="text-slate-500 hover:text-slate-800 text-sm font-bold px-2 py-1 rounded">✕</button>
+        </div>
+
+        <!-- Section 1: Toggle 3D Layers -->
+        <section>
+            <h2 class="text-[13px] font-bold text-slate-900 mb-2 tracking-tight">1. Toggle 3D Layers</h2>
+            <div class="bg-white border border-[#CBD5E1] rounded-lg p-2.5 flex flex-col gap-1.5 text-[12px] font-medium text-slate-800">
+                <label class="flex items-center gap-2 cursor-pointer hover:text-blue-700">
+                    <input type="checkbox" class="layer-check" data-layer="evenNodes" checked>
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#2563EB] inline-block shrink-0"></span>
+                    <span>BCC Even (+) Nodes</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer hover:text-blue-700">
+                    <input type="checkbox" class="layer-check" data-layer="oddNodes" checked>
+                    <span class="w-2.5 h-2.5 rounded-[2px] bg-[#DC2626] border border-slate-900 inline-block shrink-0"></span>
+                    <span>BCC Odd (−) Nodes</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer hover:text-blue-700">
+                    <input type="checkbox" class="layer-check" data-layer="polarAxes" checked>
+                    <span class="w-2.5 h-0.5 bg-[#059669] inline-block shrink-0"></span>
+                    <span>Polar Pair Axes (1,2,4)</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer hover:text-blue-700">
+                    <input type="checkbox" class="layer-check" data-layer="doublingFlux" checked>
+                    <span class="w-2.5 h-0.5 bg-[#7C3AED] inline-block shrink-0"></span>
+                    <span>Doubling &amp; Flux (1,1,1)</span>
+                </label>
+                <label class="flex items-start gap-2 cursor-pointer hover:text-blue-700">
+                    <input type="checkbox" class="layer-check mt-0.5" data-layer="shears">
+                    <span class="w-2.5 h-0.5 bg-[#9333EA] inline-block shrink-0 mt-2"></span>
+                    <span class="leading-tight">
+                        <span>18-Digit Shears (1, 2, 3)</span>
+                        <span class="layer-subtext">(RS1, RS4, RS7 respectively)</span>
+                    </span>
+                </label>
+                <label class="flex items-start gap-2 cursor-pointer hover:text-blue-700">
+                    <input type="checkbox" class="layer-check mt-0.5" data-layer="tablesPlanes">
+                    <span class="w-2.5 h-2.5 rounded-sm bg-[#3B82F6]/30 border border-[#1D4ED8] inline-block shrink-0 mt-0.5"></span>
+                    <span class="leading-tight">
+                        <span>Tables 4, 5, 6 Planes</span>
+                        <span class="layer-subtext">(T5 = RS1, T4 = RS4, T6 = RS7)</span>
+                    </span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer hover:text-blue-700">
+                    <input type="checkbox" class="layer-check" data-layer="perpPlanes">
+                    <span class="w-2.5 h-2.5 rounded-sm bg-[#E11D48]/30 border border-[#BE123C] inline-block shrink-0"></span>
+                    <span>Perp. Planes (−z, −y)</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer hover:text-blue-700">
+                    <input type="checkbox" class="layer-check" data-layer="fngSheets">
+                    <span class="w-2.5 h-2.5 rounded-sm bg-[#0891B2]/30 border border-[#0E7490] inline-block shrink-0"></span>
+                    <span>{111} FNG Sheets</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer hover:text-blue-700">
+                    <input type="checkbox" class="layer-check" data-layer="rhombicDodecahedron" checked>
+                    <span class="w-2.5 h-2.5 rounded-sm bg-[#F59E0B]/30 border border-[#B45309] inline-block shrink-0"></span>
+                    <span>Rhombic Dodecahedron</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer hover:text-blue-700">
+                    <input type="checkbox" class="layer-check" data-layer="cuboctahedron">
+                    <span class="w-2.5 h-2.5 rounded-sm bg-slate-200 border border-slate-600 inline-block shrink-0"></span>
+                    <span>Cuboctahedron (Dual)</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer hover:text-blue-700">
+                    <input type="checkbox" class="layer-check" data-layer="flowerOfLife">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#7C3AED]/40 border border-[#7C3AED] inline-block shrink-0"></span>
+                    <span>3D Flower of Life (12)</span>
+                </label>
+            </div>
+        </section>
+
+        <!-- Section 2: Lattice Extent -->
+        <section>
+            <h2 class="text-[13px] font-bold text-slate-900 mb-2 tracking-tight">2. Lattice Extent</h2>
+            <div class="bg-white border border-[#CBD5E1] rounded-lg p-2.5 flex flex-col gap-1.5 text-[12px] font-medium text-slate-800">
+                <label class="flex items-center gap-2 cursor-pointer hover:text-blue-700">
+                    <input type="radio" name="extent" class="extent-radio" value="centered" checked>
+                    <span>Centered [-2, 2]³</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer hover:text-blue-700">
+                    <input type="radio" name="extent" class="extent-radio" value="octant">
+                    <span>Octant [0, 4]³</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer hover:text-blue-700">
+                    <input type="radio" name="extent" class="extent-radio" value="extended">
+                    <span>Extended [0, 6]³</span>
+                </label>
+            </div>
+        </section>
+
+        <!-- Section 3: Isometric & Axial Views (4x2 Grid) -->
+        <section>
+            <h2 class="text-[13px] font-bold text-slate-900 mb-2 tracking-tight">3. Isometric &amp; Axial Views</h2>
+            <div class="grid grid-cols-2 gap-1.5">
+                <button class="preset-btn active-preset bg-[#EFF6FF] hover:bg-[#DBEAFE] active:bg-[#BFDBFE] border border-[#93C5FD] text-[#1E3A8A] text-[11px] font-bold py-2 px-1.5 rounded-lg transition-colors"
+                        data-preset="iso-front" data-elev="20.0" data-azim="-38.0"
+                        title="Off-axis isometric front view (0 overlapping nodes, matches Figure 8A)">Iso Front</button>
+                <button class="preset-btn bg-[#EFF6FF] hover:bg-[#DBEAFE] active:bg-[#BFDBFE] border border-[#93C5FD] text-[#1E3A8A] text-[11px] font-bold py-2 px-1.5 rounded-lg transition-colors"
+                        data-preset="iso-rear" data-elev="22.0" data-azim="142.0"
+                        title="Off-axis isometric rear view (0 overlapping nodes)">Iso Rear</button>
+                <button class="preset-btn bg-[#EFF6FF] hover:bg-[#DBEAFE] active:bg-[#BFDBFE] border border-[#93C5FD] text-[#1E3A8A] text-[11px] font-bold py-2 px-1.5 rounded-lg transition-colors"
+                        data-preset="iso-left" data-elev="22.0" data-azim="-128.0"
+                        title="Off-axis isometric left view (0 overlapping nodes)">Iso Left</button>
+                <button class="preset-btn bg-[#EFF6FF] hover:bg-[#DBEAFE] active:bg-[#BFDBFE] border border-[#93C5FD] text-[#1E3A8A] text-[11px] font-bold py-2 px-1.5 rounded-lg transition-colors"
+                        data-preset="iso-alt" data-elev="20.0" data-azim="35.0"
+                        title="Alternate off-axis isometric view (+X, +Y)">Iso Alt (+X,+Y)</button>
+                <button class="preset-btn bg-[#F5F3FF] hover:bg-[#EDE9FE] active:bg-[#DDD6FE] border border-[#C4B5FD] text-[#5B21B6] text-[11px] font-bold py-2 px-1.5 rounded-lg transition-colors"
+                        data-preset="axial" data-elev="35.2644" data-azim="45.0"
+                        title="Looks straight down the (1,1,1) Flux Spine so the 3D Flower of Life collapses into the 2D Seed of Life">Axial (1,1,1)*</button>
+                <button class="preset-btn bg-[#EFF6FF] hover:bg-[#DBEAFE] active:bg-[#BFDBFE] border border-[#93C5FD] text-[#1E3A8A] text-[11px] font-bold py-2 px-1.5 rounded-lg transition-colors"
+                        data-preset="top" data-elev="89.9" data-azim="-90.0">Top (XY)</button>
+                <button class="preset-btn bg-[#EFF6FF] hover:bg-[#DBEAFE] active:bg-[#BFDBFE] border border-[#93C5FD] text-[#1E3A8A] text-[11px] font-bold py-2 px-1.5 rounded-lg transition-colors"
+                        data-preset="side-xz" data-elev="0.0" data-azim="-90.0">Side (XZ)</button>
+                <button class="preset-btn bg-[#EFF6FF] hover:bg-[#DBEAFE] active:bg-[#BFDBFE] border border-[#93C5FD] text-[#1E3A8A] text-[11px] font-bold py-2 px-1.5 rounded-lg transition-colors"
+                        data-preset="side-yz" data-elev="0.0" data-azim="0.0">Side (YZ)</button>
+            </div>
+        </section>
+
+        <!-- Section 4: Bottom Action Buttons -->
+        <section class="mt-auto pt-1 flex flex-col gap-2">
+            <div class="grid grid-cols-2 gap-1.5">
+                <button id="btn-proj"
+                        class="bg-[#FEF3C7] hover:bg-[#FDE68A] border border-[#F59E0B] text-[#92400E] text-[11.5px] font-bold py-2 px-2 rounded-lg transition-colors">
+                    Proj: Ortho
+                </button>
+                <button id="btn-digits"
+                        class="bg-[#ECFDF5] hover:bg-[#D1FAE5] border border-[#10B981] text-[#065F46] text-[11.5px] font-bold py-2 px-2 rounded-lg transition-colors">
+                    Digits: ON
+                </button>
+            </div>
+            <button id="btn-save"
+                    class="w-full bg-[#1D4ED8] hover:bg-[#1E40AF] active:bg-[#1E3A8A] text-white text-[12px] font-bold py-2.5 px-3 rounded-lg shadow-sm transition-colors">
+                Save Current View (PNG)
+            </button>
+        </section>
+    </aside>
+
+    <!-- Main 3D Viewport Area -->
+    <main class="relative flex-1 h-full bg-white overflow-hidden">
+        <!-- Top Title Banner -->
+        <div class="pointer-events-none absolute top-2.5 left-0 right-0 z-10 flex flex-col items-center px-4 text-center">
+            <h1 class="text-sm sm:text-base md:text-lg font-extrabold text-slate-900 tracking-tight bg-white/88 backdrop-blur-sm px-3 py-0.5 rounded-lg">
+                Body-Centered Cubic (BCC) Rodin 147 3D Number Map — Interactive Explorer
+            </h1>
+            <p class="text-[11px] sm:text-xs text-slate-600 font-medium bg-white/88 backdrop-blur-sm px-2.5 py-0.5 rounded-md mt-0.5">
+                V(x,y,z) ≡ (−1)<sup>x</sup>(5x − y + 2z) (mod 9) &nbsp;|&nbsp; © 2026 Gabrielle Ensign • BehindEverySunflower.com
+            </p>
+            <p class="text-[10px] sm:text-[11px] text-[#0369A1] font-semibold bg-[#F0F9FF]/95 border border-[#BAE6FD] backdrop-blur-sm px-2.5 py-0.5 rounded-full mt-1 shadow-xs">
+                Note: RS = Rodin Shear &nbsp;(RS1 = Table 5 / Shear 1 &nbsp;•&nbsp; RS4 = Table 4 / Shear 2 &nbsp;•&nbsp; RS7 = Table 6 / Shear 3)
+            </p>
+        </div>
+
+        <!-- Fallback message if Three.js CDN cannot load (e.g., offline local viewing) -->
+        <div id="offline-warning" class="hidden">
+            <strong>3D Engine Could Not Load</strong><br>
+            This standalone viewer loads Three.js from a web CDN. Please connect to the internet or open it from
+            <strong>BehindEverySunflower.com</strong> to enable interactive 3D WebGL rendering.
+        </div>
+
+        <!-- Three.js Canvas Mount -->
+        <div id="canvas-container" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
+
+        <!-- Bottom Live Telemetry Pill Bar -->
+        <div class="pointer-events-none absolute bottom-3 left-0 right-0 z-10 flex justify-center px-3">
+            <div id="telemetry-pill"
+                 class="bg-[#EFF6FF]/95 backdrop-blur-sm border border-[#93C5FD] text-[#1E3A8A] text-[11px] sm:text-xs font-bold px-3.5 py-1.5 rounded-full shadow-sm">
+                Camera: elev = 20.0°, azim = −38.0° &nbsp;|&nbsp; Projection: Orthographic (True Isometric) &nbsp;|&nbsp; Extent: Centered [-2, 2]³
+            </div>
+        </div>
+
+        <!-- Floating Hover Tooltip -->
+        <div id="node-tooltip" class="hidden"></div>
+    </main>
+
+    <!-- Detect module load failure if opened offline -->
+    <script>
+        window.__rodinExplorerLoaded = false;
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                if (!window.__rodinExplorerLoaded) {
+                    const warn = document.getElementById('offline-warning');
+                    if (warn) warn.classList.remove('hidden');
+                }
+            }, 3500);
+        });
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        window.__rodinExplorerLoaded = true;
+
+        // =========================================================================
+        // 1. EXACT RODIN 147 3D BCC MATHEMATICS
+        // =========================================================================
+        function mod9(n) {
+            return (((n % 9) + 9) % 9) || 9;
+        }
+
+        function isBCC(x, y, z) {
+            const px = ((x % 2) + 2) % 2;
+            const py = ((y % 2) + 2) % 2;
+            const pz = ((z % 2) + 2) % 2;
+            return px === py && py === pz;
+        }
+
+        function V(x, y, z) {
+            const polarity = ((((x % 2) + 2) % 2) === 0) ? 1 : -1;
+            return mod9(polarity * (5 * x - y + 2 * z));
+        }
+
+        function getFNG(val) {
+            if (val % 3 === 0) return { label: '396', color: '#7C3AED' };
+            if (val % 3 === 1) return { label: '147', color: '#D97706' };
+            return { label: '258', color: '#0891B2' };
+        }
+
+        // =========================================================================
+        // 2. APPLICATION STATE
+        // =========================================================================
+        const EXTENTS = {
+            centered: { label: 'Centered [-2, 2]³', lo: -2, hi: 2, orthoZoom: 1.00, perspDist: 14.5 },
+            octant:   { label: 'Octant [0, 4]³',    lo: 0,  hi: 4, orthoZoom: 0.92, perspDist: 15.8 },
+            extended: { label: 'Extended [0, 6]³',  lo: 0,  hi: 6, orthoZoom: 0.68, perspDist: 21.5 }
+        };
+
+        const state = {
+            extentKey: 'centered',
+            projMode: 'ortho', // 'ortho' | 'persp'
+            showDigits: true,
+            layers: {
+                evenNodes: true,
+                oddNodes: true,
+                polarAxes: true,
+                doublingFlux: true,
+                shears: false,
+                tablesPlanes: false,
+                perpPlanes: false,
+                fngSheets: false,
+                rhombicDodecahedron: true,
+                cuboctahedron: false,
+                flowerOfLife: false
+            }
+        };
+
+        // =========================================================================
+        // 3. THREE.JS SCENE, RENDERER, CAMERAS (Z-UP RIGHT-HANDED)
+        // =========================================================================
+        const container = document.getElementById('canvas-container');
+        const telemetryEl = document.getElementById('telemetry-pill');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color('#FFFFFF');
+
+        const renderer = new THREE.WebGLRenderer({
+            antialias: true,
+            preserveDrawingBuffer: true // Required for crisp PNG export
+        });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(Math.max(container.clientWidth, 1), Math.max(container.clientHeight, 1));
+        container.appendChild(renderer.domElement);
+
+        // Lighting for 3D Flower of Life petals & translucent polyhedra
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.82);
+        scene.add(ambientLight);
+        const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.55);
+        dirLight1.position.set(8, -6, 12);
+        scene.add(dirLight1);
+        const dirLight2 = new THREE.DirectionalLight(0xffffff, 0.35);
+        dirLight2.position.set(-10, 8, -6);
+        scene.add(dirLight2);
+
+        // Cameras with strict Z-up orientation
+        const FRUSTUM_HALF = 4.6;
+        let aspect = Math.max(container.clientWidth, 1) / Math.max(container.clientHeight, 1);
+        const orthoCamera = new THREE.OrthographicCamera(
+            -FRUSTUM_HALF * aspect, FRUSTUM_HALF * aspect,
+            FRUSTUM_HALF, -FRUSTUM_HALF,
+            -100, 200
+        );
+        orthoCamera.up.set(0, 0, 1);
+
+        const perspCamera = new THREE.PerspectiveCamera(36, aspect, 0.1, 200);
+        perspCamera.up.set(0, 0, 1);
+
+        let activeCamera = orthoCamera;
+        let controls = null;
+
+        function attachControls(camera, targetVec) {
+            if (controls) {
+                controls.removeEventListener('change', updateTelemetry);
+                controls.dispose();
+            }
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.08;
+            controls.rotateSpeed = 0.75;
+            controls.zoomSpeed = 1.0;
+            controls.target.copy(targetVec);
+            controls.addEventListener('change', updateTelemetry);
+            controls.update();
+        }
+
+        function setCameraAngles(elevDeg, azimDeg, distance = null) {
+            const e = THREE.MathUtils.degToRad(elevDeg);
+            const a = THREE.MathUtils.degToRad(azimDeg);
+            const dir = new THREE.Vector3(
+                Math.cos(e) * Math.cos(a),
+                Math.cos(e) * Math.sin(a),
+                Math.sin(e)
+            );
+            const dist = distance !== null
+                ? distance
+                : Math.max(activeCamera.position.distanceTo(controls.target), 12);
+            activeCamera.position.copy(controls.target).addScaledVector(dir, dist);
+            activeCamera.lookAt(controls.target);
+            controls.update();
+            updateTelemetry();
+        }
+
+        function getCameraAngles() {
+            const offset = new THREE.Vector3().subVectors(activeCamera.position, controls.target);
+            const r = Math.max(offset.length(), 1e-6);
+            const elev = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(offset.z / r, -1, 1)));
+            const azim = THREE.MathUtils.radToDeg(Math.atan2(offset.y, offset.x));
+            return { elev, azim, dist: r };
+        }
+
+        function updateTelemetry() {
+            if (!telemetryEl || !controls) return;
+            const { elev, azim } = getCameraAngles();
+            const projLabel = state.projMode === 'ortho' ? 'Orthographic (True Isometric)' : 'Perspective';
+            const extLabel = EXTENTS[state.extentKey].label;
+            const fmtAzim = azim < 0 ? `−${Math.abs(azim).toFixed(1)}°` : `${azim.toFixed(1)}°`;
+            const fmtElev = elev < 0 ? `−${Math.abs(elev).toFixed(1)}°` : `${elev.toFixed(1)}°`;
+            telemetryEl.innerHTML =
+                `Camera: elev = ${fmtElev}, azim = ${fmtAzim} &nbsp;|&nbsp; Projection: ${projLabel} &nbsp;|&nbsp; Extent: ${extLabel}`;
+        }
+
+        // Initial camera view: Off-axis Iso Front (elev=20.0°, azim=-38.0° — 0 overlapping nodes, matches Figure 8A)
+        attachControls(orthoCamera, new THREE.Vector3(0, 0, 0));
+        setCameraAngles(20.0, -38.0, 16);
+
+        // =========================================================================
+        // 4. SPRITE TEXTURE CACHE (128x128 RAZOR-SHARP NODE BADGES & AXIS LABELS)
+        // =========================================================================
+        const badgeTextureCache = new Map();
+
+        function getBadgeTexture(text, bgColor, isSquare) {
+            const key = `${text}|${bgColor}|${isSquare ? 'sq' : 'ci'}`;
+            if (badgeTextureCache.has(key)) return badgeTextureCache.get(key);
+
+            const size = 128;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+
+            ctx.clearRect(0, 0, size, size);
+            if (isSquare) {
+                const pad = 14;
+                const w = size - pad * 2;
+                const r = 14;
+                ctx.beginPath();
+                ctx.moveTo(pad + r, pad);
+                ctx.lineTo(pad + w - r, pad);
+                ctx.quadraticCurveTo(pad + w, pad, pad + w, pad + r);
+                ctx.lineTo(pad + w, pad + w - r);
+                ctx.quadraticCurveTo(pad + w, pad + w, pad + w - r, pad + w);
+                ctx.lineTo(pad + r, pad + w);
+                ctx.quadraticCurveTo(pad, pad + w, pad, pad + w - r);
+                ctx.lineTo(pad, pad + r);
+                ctx.quadraticCurveTo(pad, pad, pad + r, pad);
+                ctx.closePath();
+                ctx.fillStyle = bgColor;
+                ctx.fill();
+                ctx.lineWidth = 8;
+                ctx.strokeStyle = '#111827';
+                ctx.stroke();
+            } else {
+                ctx.beginPath();
+                ctx.arc(size / 2, size / 2, size / 2 - 12, 0, Math.PI * 2);
+                ctx.fillStyle = bgColor;
+                ctx.fill();
+                ctx.lineWidth = 7;
+                ctx.strokeStyle = '#FFFFFF';
+                ctx.stroke();
+            }
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '800 62px Inter, -apple-system, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(String(text), size / 2, size / 2 + 2);
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.minFilter = THREE.LinearFilter;
+            badgeTextureCache.set(key, tex);
+            return tex;
+        }
+
+        function createAxisLabelSprite(text, color) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = 'rgba(255,255,255,0.92)';
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            if (ctx.roundRect) {
+                ctx.roundRect(6, 6, 244, 52, 14);
+            } else {
+                ctx.rect(6, 6, 244, 52);
+            }
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = color;
+            ctx.font = '700 28px Inter, -apple-system, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, 128, 33);
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.userData = { disposable: true }; // Flag for safe GPU disposal on rebuild
+            const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+            const sprite = new THREE.Sprite(mat);
+            sprite.scale.set(1.55, 0.39, 1);
+            sprite.renderOrder = 20;
+            return sprite;
+        }
+
+        // =========================================================================
+        // 5. GEOMETRY HELPERS (PLANES, CLIPPING, PETALS, POLYHEDRA)
+        // =========================================================================
+        function createPolygonMeshAndEdges(points, fillColor, fillOpacity, edgeColor, edgeOpacity = 0.85) {
+            const group = new THREE.Group();
+            if (points.length < 3) return group;
+
+            const positions = [];
+            for (let i = 1; i < points.length - 1; i++) {
+                positions.push(...points[0], ...points[i], ...points[i + 1]);
+            }
+            const geom = new THREE.BufferGeometry();
+            geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geom.computeVertexNormals();
+
+            const mat = new THREE.MeshBasicMaterial({
+                color: fillColor,
+                transparent: true,
+                opacity: fillOpacity,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+            group.add(new THREE.Mesh(geom, mat));
+
+            const edgePts = points.map(p => new THREE.Vector3(p[0], p[1], p[2]));
+            edgePts.push(edgePts[0].clone());
+            const lineGeom = new THREE.BufferGeometry().setFromPoints(edgePts);
+            const lineMat = new THREE.LineBasicMaterial({
+                color: edgeColor,
+                transparent: true,
+                opacity: edgeOpacity
+            });
+            group.add(new THREE.Line(lineGeom, lineMat));
+            return group;
+        }
+
+        function clipPlane111ToCube(C, lo, hi) {
+            const segs = [
+                [[lo, lo, lo], [hi, lo, lo]], [[lo, hi, lo], [hi, hi, lo]],
+                [[lo, lo, hi], [hi, lo, hi]], [[lo, hi, hi], [hi, hi, hi]],
+                [[lo, lo, lo], [lo, hi, lo]], [[hi, lo, lo], [hi, hi, lo]],
+                [[lo, lo, hi], [lo, hi, hi]], [[hi, lo, hi], [hi, hi, hi]],
+                [[lo, lo, lo], [lo, lo, hi]], [[hi, lo, lo], [hi, lo, hi]],
+                [[lo, hi, lo], [lo, hi, hi]], [[hi, hi, lo], [hi, hi, hi]]
+            ];
+            const pts = [];
+            for (const [p1, p2] of segs) {
+                const s1 = p1[0] + p1[1] + p1[2] - C;
+                const s2 = p2[0] + p2[1] + p2[2] - C;
+                if (Math.abs(s1) < 1e-6) pts.push([...p1]);
+                if (Math.abs(s2) < 1e-6) pts.push([...p2]);
+                if (s1 * s2 < 0) {
+                    const t = -s1 / (s2 - s1);
+                    pts.push([
+                        p1[0] + t * (p2[0] - p1[0]),
+                        p1[1] + t * (p2[1] - p1[1]),
+                        p1[2] + t * (p2[2] - p1[2])
+                    ]);
+                }
+            }
+            const uniq = [];
+            for (const p of pts) {
+                if (!uniq.some(q => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 1e-5)) {
+                    uniq.push(p);
+                }
+            }
+            if (uniq.length < 3) return uniq;
+
+            const ctr = uniq.reduce((acc, p) => [acc[0] + p[0], acc[1] + p[1], acc[2] + p[2]], [0, 0, 0])
+                            .map(v => v / uniq.length);
+            const u = new THREE.Vector3(1, -1, 0).normalize();
+            const v = new THREE.Vector3(1, 1, -2).normalize();
+            uniq.sort((a, b) => {
+                const va = new THREE.Vector3(a[0] - ctr[0], a[1] - ctr[1], a[2] - ctr[2]);
+                const vb = new THREE.Vector3(b[0] - ctr[0], b[1] - ctr[1], b[2] - ctr[2]);
+                return Math.atan2(va.dot(v), va.dot(u)) - Math.atan2(vb.dot(v), vb.dot(u));
+            });
+            return uniq;
+        }
+
+        function createPetalMesh(originPt, offsetPt, colorHex, widthRatio = 0.33, nU = 18, nV = 24) {
+            const group = new THREE.Group();
+            const o = new THREE.Vector3(originPt[0], originPt[1], originPt[2]);
+            const p = new THREE.Vector3(offsetPt[0], offsetPt[1], offsetPt[2]);
+            const L = p.length();
+            const uHat = p.clone().divideScalar(L);
+            const ref = Math.abs(uHat.z) < 0.9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
+            const e1 = new THREE.Vector3().crossVectors(uHat, ref).normalize();
+            const e2 = new THREE.Vector3().crossVectors(uHat, e1).normalize();
+
+            const h = 0.5 * widthRatio;
+            const Rc = (0.25 + h * h) / (2 * h);
+
+            const positions = [];
+            const indices = [];
+            for (let i = 0; i <= nU; i++) {
+                const t = i / nU;
+                const rad = L * (Math.sqrt(Math.max(0, Rc * Rc - (t - 0.5) * (t - 0.5))) - (Rc - h));
+                for (let j = 0; j < nV; j++) {
+                    const phi = (j / nV) * Math.PI * 2;
+                    const c = Math.cos(phi), s = Math.sin(phi);
+                    positions.push(
+                        o.x + t * p.x + rad * (c * e1.x + s * e2.x),
+                        o.y + t * p.y + rad * (c * e1.y + s * e2.y),
+                        o.z + t * p.z + rad * (c * e1.z + s * e2.z)
+                    );
+                }
+            }
+            for (let i = 0; i < nU; i++) {
+                for (let j = 0; j < nV; j++) {
+                    const jNext = (j + 1) % nV;
+                    const v00 = i * nV + j;
+                    const v01 = i * nV + jNext;
+                    const v10 = (i + 1) * nV + j;
+                    const v11 = (i + 1) * nV + jNext;
+                    indices.push(v00, v10, v11, v00, v11, v01);
+                }
+            }
+
+            const geom = new THREE.BufferGeometry();
+            geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geom.setIndex(indices);
+            geom.computeVertexNormals();
+
+            const mat = new THREE.MeshPhongMaterial({
+                color: colorHex,
+                transparent: true,
+                opacity: 0.24,
+                side: THREE.DoubleSide,
+                depthWrite: false,
+                shininess: 35
+            });
+            group.add(new THREE.Mesh(geom, mat));
+
+            // Crisp equatorial seam ring at midpoint o + p/2 (exact Rhombic Dodecahedron face center)
+            const midPt = o.clone().addScaledVector(p, 0.5);
+            const rEq = 0.5 * widthRatio * L;
+            const ringPts = [];
+            for (let j = 0; j <= 40; j++) {
+                const ang = (j / 40) * Math.PI * 2;
+                ringPts.push(
+                    midPt.clone()
+                        .addScaledVector(e1, rEq * Math.cos(ang))
+                        .addScaledVector(e2, rEq * Math.sin(ang))
+                );
+            }
+            const ringGeom = new THREE.BufferGeometry().setFromPoints(ringPts);
+            const ringMat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 0.85 });
+            group.add(new THREE.Line(ringGeom, ringMat));
+
+            return group;
+        }
+
+        // =========================================================================
+        // 6. SCENE BUILDER (REBUILDS ON EXTENT OR DIGITS CHANGE, PRESERVING CAMERA)
+        // =========================================================================
+        const rootGroup = new THREE.Group();
+        scene.add(rootGroup);
+
+        let layerGroups = {};
+        let centerCoreGroup = null;
+        let overlappingLatticeNodes = []; // Lattice nodes whose coords coincide with Cuboctahedron vertices
+        let hoverTargets = [];
+
+        const sharedSphereGeom = new THREE.SphereGeometry(0.19, 20, 16);
+        const sharedBoxGeom = new THREE.BoxGeometry(0.32, 0.32, 0.32);
+
+        function addNodeObject(parent, x, y, z, val, bgColor, isOdd, scaleMult = 1.0, renderOrder = 10) {
+            const fng = getFNG(val);
+            const userData = {
+                x, y, z, val,
+                polarity: isOdd ? 'Negative (−)' : 'Positive (+)',
+                fng: fng.label,
+                fngColor: fng.color
+            };
+
+            let obj;
+            if (state.showDigits) {
+                const tex = getBadgeTexture(val, bgColor, isOdd);
+                const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+                obj = new THREE.Sprite(mat);
+                const s = 0.54 * scaleMult;
+                obj.scale.set(s, s, 1);
+                obj.renderOrder = renderOrder;
+            } else {
+                const mat = new THREE.MeshStandardMaterial({
+                    color: bgColor,
+                    roughness: 0.35,
+                    metalness: 0.08
+                });
+                obj = new THREE.Mesh(isOdd ? sharedBoxGeom : sharedSphereGeom, mat);
+                obj.scale.setScalar(scaleMult);
+            }
+            obj.position.set(x, y, z);
+            obj.userData = userData;
+            parent.add(obj);
+            hoverTargets.push(obj);
+            return obj;
+        }
+
+        function disposeGroup(group) {
+            group.traverse(obj => {
+                if (obj.geometry && obj.geometry !== sharedSphereGeom && obj.geometry !== sharedBoxGeom) {
+                    obj.geometry.dispose();
+                }
+                if (obj.material) {
+                    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+                    for (const m of mats) {
+                        if (m.map && m.map.userData && m.map.userData.disposable) {
+                            m.map.dispose();
+                        }
+                        m.dispose();
+                    }
+                }
+            });
+            while (group.children.length > 0) group.remove(group.children[0]);
+        }
+
+        // Sync visibility for deduplicated center core node & Cuboctahedron overlaps (zero Z-fighting)
+        function syncNodeDeduplication() {
+            const { lo, hi } = EXTENTS[state.extentKey];
+            const mid = (lo + hi) / 2;
+            const centerIsOdd = (((mid % 2) + 2) % 2) === 1;
+
+            if (centerCoreGroup) {
+                const latticeWantsCenter = centerIsOdd ? state.layers.oddNodes : state.layers.evenNodes;
+                const geomWantsCenter = state.layers.rhombicDodecahedron || state.layers.cuboctahedron || state.layers.flowerOfLife;
+                centerCoreGroup.visible = latticeWantsCenter || geomWantsCenter;
+            }
+
+            // Hide underlying BCC lattice nodes at the 12 Cuboctahedron vertices whenever Cuboctahedron is active
+            const hideOverlaps = state.layers.cuboctahedron;
+            for (const obj of overlappingLatticeNodes) {
+                obj.visible = !hideOverlaps;
+            }
+        }
+
+        function buildScene() {
+            disposeGroup(rootGroup);
+            hoverTargets = [];
+            overlappingLatticeNodes = [];
+            layerGroups = {};
+
+            const { lo, hi } = EXTENTS[state.extentKey];
+            const span = hi - lo;
+            const mid = (lo + hi) / 2; // Exact BCC node: (0,0,0)=9, (2,2,2)=3, or (3,3,3)=9
+            const half = span / 2;
+            const centerIsOdd = (((mid % 2) + 2) % 2) === 1;
+            const nodeScale = span <= 4 ? 1.0 : 0.82;
+
+            // Precompute the 12 Cuboctahedron / 3D Flower of Life vertices centered at (mid, mid, mid)
+            const coOffsets = [];
+            for (const s1 of [-2, 2]) {
+                for (const s2 of [-2, 2]) {
+                    coOffsets.push([s1, s2, 0], [s1, 0, s2], [0, s1, s2]);
+                }
+            }
+            const coVerts = coOffsets.map(([dx, dy, dz]) => [mid + dx, mid + dy, mid + dz]);
+            const coVertKeySet = new Set(coVerts.map(p => `${p[0]},${p[1]},${p[2]}`));
+
+            // --- A. Light Dotted Bounding Box & Faint Even Wireframe Grid ---
+            const frameGroup = new THREE.Group();
+            const boxEdges = [
+                [[lo,lo,lo],[hi,lo,lo]], [[lo,hi,lo],[hi,hi,lo]], [[lo,lo,hi],[hi,lo,hi]], [[lo,hi,hi],[hi,hi,hi]],
+                [[lo,lo,lo],[lo,hi,lo]], [[hi,lo,lo],[hi,hi,lo]], [[lo,lo,hi],[lo,hi,hi]], [[hi,lo,hi],[hi,hi,hi]],
+                [[lo,lo,lo],[lo,lo,hi]], [[hi,lo,lo],[hi,lo,hi]], [[lo,hi,lo],[lo,hi,hi]], [[hi,hi,lo],[hi,hi,hi]]
+            ];
+            const dashMat = new THREE.LineDashedMaterial({ color: '#94A3B8', dashSize: 0.14, gapSize: 0.10, transparent: true, opacity: 0.75 });
+            for (const [p1, p2] of boxEdges) {
+                const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...p1), new THREE.Vector3(...p2)]);
+                const line = new THREE.Line(g, dashMat);
+                line.computeLineDistances();
+                frameGroup.add(line);
+            }
+            const gridPts = [];
+            for (let a = lo; a <= hi; a += 2) {
+                for (let b = lo; b <= hi; b += 2) {
+                    gridPts.push(new THREE.Vector3(lo, a, b), new THREE.Vector3(hi, a, b));
+                    gridPts.push(new THREE.Vector3(a, lo, b), new THREE.Vector3(a, hi, b));
+                    gridPts.push(new THREE.Vector3(a, b, lo), new THREE.Vector3(a, b, hi));
+                }
+            }
+            const gridGeom = new THREE.BufferGeometry().setFromPoints(gridPts);
+            const gridMat = new THREE.LineBasicMaterial({ color: '#E2E8F0', transparent: true, opacity: 0.65 });
+            frameGroup.add(new THREE.LineSegments(gridGeom, gridMat));
+            rootGroup.add(frameGroup);
+
+            // --- B. Create Named Layer Groups + Dedicated Center Core Group ---
+            for (const key of Object.keys(state.layers)) {
+                const g = new THREE.Group();
+                g.visible = state.layers[key];
+                layerGroups[key] = g;
+                rootGroup.add(g);
+            }
+
+            // Dedicated center core node at (mid, mid, mid): stays visible for Flower of Life / Cuboctahedron / RD
+            // even when BCC Even/Odd lattice nodes are toggled off, with zero duplicate sprites
+            centerCoreGroup = new THREE.Group();
+            const centerVal = V(mid, mid, mid);
+            addNodeObject(centerCoreGroup, mid, mid, mid, centerVal, '#111827', centerIsOdd, Math.max(nodeScale, 1.04), 15);
+            rootGroup.add(centerCoreGroup);
+
+            // 1. BCC Even (+) Nodes
+            for (let x = lo; x <= hi; x++) {
+                for (let y = lo; y <= hi; y++) {
+                    for (let z = lo; z <= hi; z++) {
+                        if (isBCC(x, y, z) && (((x % 2) + 2) % 2 === 0)) {
+                            if (x === mid && y === mid && z === mid) continue; // Handled by centerCoreGroup
+                            const isOrigin = (x === 0 && y === 0 && z === 0);
+                            const obj = addNodeObject(layerGroups.evenNodes, x, y, z, V(x, y, z), isOrigin ? '#111827' : '#2563EB', false, nodeScale, 10);
+                            if (coVertKeySet.has(`${x},${y},${z}`)) overlappingLatticeNodes.push(obj);
+                        }
+                    }
+                }
+            }
+
+            // 2. BCC Odd (-) Nodes
+            for (let x = lo; x <= hi; x++) {
+                for (let y = lo; y <= hi; y++) {
+                    for (let z = lo; z <= hi; z++) {
+                        if (isBCC(x, y, z) && (((x % 2) + 2) % 2 === 1)) {
+                            if (x === mid && y === mid && z === mid) continue; // Handled by centerCoreGroup
+                            const onSpine = (x === y && y === z);
+                            const obj = addNodeObject(layerGroups.oddNodes, x, y, z, V(x, y, z), onSpine ? '#7C3AED' : '#DC2626', true, nodeScale, 10);
+                            if (coVertKeySet.has(`${x},${y},${z}`)) overlappingLatticeNodes.push(obj);
+                        }
+                    }
+                }
+            }
+
+            // 3. Polar Pair Axes (1, 2, 4)
+            const axesData = [
+                { p1: [lo, 0, 0], p2: [hi, 0, 0], color: '#2563EB', label: 'X (+1 per +2)', lpos: [hi + 0.72, 0, 0] },
+                { p1: [0, lo, 0], p2: [0, hi, 0], color: '#059669', label: 'Y (−2 per +2)', lpos: [0, hi + 0.72, 0] },
+                { p1: [0, 0, lo], p2: [0, 0, hi], color: '#D97706', label: 'Z (+4 per +2)', lpos: [0, 0, hi + 0.62] }
+            ];
+            for (const ax of axesData) {
+                const len = Math.hypot(ax.p2[0] - ax.p1[0], ax.p2[1] - ax.p1[1], ax.p2[2] - ax.p1[2]);
+                const cyl = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.032, 0.032, len, 10),
+                    new THREE.MeshBasicMaterial({ color: ax.color })
+                );
+                cyl.position.set((ax.p1[0] + ax.p2[0]) / 2, (ax.p1[1] + ax.p2[1]) / 2, (ax.p1[2] + ax.p2[2]) / 2);
+                const dir = new THREE.Vector3(ax.p2[0] - ax.p1[0], ax.p2[1] - ax.p1[1], ax.p2[2] - ax.p1[2]).normalize();
+                cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+                layerGroups.polarAxes.add(cyl);
+
+                const lbl = createAxisLabelSprite(ax.label, ax.color);
+                lbl.position.set(...ax.lpos);
+                layerGroups.polarAxes.add(lbl);
+            }
+
+            // 4. Doubling & Flux (1,1,1)
+            const fluxLineGeom = new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(lo, lo, lo),
+                new THREE.Vector3(hi, hi, hi)
+            ]);
+            const fluxLineMat = new THREE.LineDashedMaterial({ color: '#7C3AED', dashSize: 0.25, gapSize: 0.14 });
+            const fluxLine = new THREE.Line(fluxLineGeom, fluxLineMat);
+            fluxLine.computeLineDistances();
+            layerGroups.doublingFlux.add(fluxLine);
+
+            const doubPts = [];
+            for (let t = lo; t <= hi; t++) {
+                if (2 + t >= lo && 2 + t <= hi) doubPts.push(new THREE.Vector3(2 + t, t, t));
+            }
+            if (doubPts.length >= 2) {
+                const dStart = doubPts[0], dEnd = doubPts[doubPts.length - 1];
+                const dLen = dStart.distanceTo(dEnd);
+                const dCyl = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.036, 0.036, dLen, 10),
+                    new THREE.MeshBasicMaterial({ color: '#D97706' })
+                );
+                dCyl.position.copy(dStart).add(dEnd).multiplyScalar(0.5);
+                dCyl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dEnd.clone().sub(dStart).normalize());
+                layerGroups.doublingFlux.add(dCyl);
+            }
+
+            // 5. 18-Digit Shears (1, 2, 3) -> RS1, RS4, RS7 respectively
+            //    Shear 1 / RS1 (Table 5, x=y): (+1, +1, -1)
+            //    Shear 2 / RS4 (Table 4, y=z): (-1, +1, +1)
+            //    Shear 3 / RS7 (Table 6, x=z): (+1, -1, +1)
+            const shearSpecs = [
+                { vec: [1, 1, -1], color: '#059669' },
+                { vec: [-1, 1, 1], color: '#2563EB' },
+                { vec: [1, -1, 1], color: '#9333EA' }
+            ];
+            for (const sh of shearSpecs) {
+                const pStart = new THREE.Vector3(
+                    mid - half * sh.vec[0],
+                    mid - half * sh.vec[1],
+                    mid - half * sh.vec[2]
+                );
+                const pEnd = new THREE.Vector3(
+                    mid + half * sh.vec[0],
+                    mid + half * sh.vec[1],
+                    mid + half * sh.vec[2]
+                );
+                const dir = pEnd.clone().sub(pStart);
+                const totalLen = dir.length();
+                const unitDir = dir.clone().normalize();
+                const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), unitDir);
+                const dashLen = 0.30;
+                const gapLen = 0.16;
+                const step = dashLen + gapLen;
+                const mat = new THREE.MeshBasicMaterial({ color: sh.color });
+                for (let d = 0; d < totalLen; d += step) {
+                    const segLen = Math.min(dashLen, totalLen - d);
+                    if (segLen <= 0.02) break;
+                    const cyl = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.030, 0.030, segLen, 8),
+                        mat
+                    );
+                    cyl.position.copy(pStart).addScaledVector(unitDir, d + segLen * 0.5);
+                    cyl.quaternion.copy(quat);
+                    layerGroups.shears.add(cyl);
+                }
+            }
+
+            // 6. Tables 4, 5, 6 Planes: y=z (Table 4 / RS4), x=y (Table 5 / RS1), x=z (Table 6 / RS7)
+            layerGroups.tablesPlanes.add(createPolygonMeshAndEdges([[lo,lo,lo],[hi,lo,lo],[hi,hi,hi],[lo,hi,hi]], '#3B82F6', 0.16, '#1D4ED8'));
+            layerGroups.tablesPlanes.add(createPolygonMeshAndEdges([[lo,lo,lo],[lo,lo,hi],[hi,hi,hi],[hi,hi,lo]], '#10B981', 0.16, '#047857'));
+            layerGroups.tablesPlanes.add(createPolygonMeshAndEdges([[lo,lo,lo],[lo,hi,lo],[hi,hi,hi],[hi,lo,hi]], '#F59E0B', 0.16, '#B45309'));
+
+            // 7. Perpendicular Diagonal Planes — anchored cleanly at cube center (mid, mid, mid) inside [lo, hi]^3
+            layerGroups.perpPlanes.add(createPolygonMeshAndEdges([
+                [mid - half, mid - half, mid + half],
+                [mid + half, mid - half, mid + half],
+                [mid + half, mid + half, mid - half],
+                [mid - half, mid + half, mid - half]
+            ], '#E11D48', 0.14, '#BE123C'));
+            layerGroups.perpPlanes.add(createPolygonMeshAndEdges([
+                [mid - half, mid - half, mid + half],
+                [mid - half, mid + half, mid + half],
+                [mid + half, mid + half, mid - half],
+                [mid + half, mid - half, mid - half]
+            ], '#0D9488', 0.14, '#0F766E'));
+            layerGroups.perpPlanes.add(createPolygonMeshAndEdges([
+                [mid - half, mid + half, mid - half],
+                [mid + half, mid - half, mid - half],
+                [mid + half, mid - half, mid + half],
+                [mid - half, mid + half, mid + half]
+            ], '#4F46E5', 0.14, '#3730A3'));
+
+            // 8. {111} FNG Sheets
+            const cValues = lo < 0 ? [-4, 0, 4] : (hi <= 4 ? [2, 3, 4, 5, 6] : [3, 6, 9, 12, 15]);
+            const cColors = {
+                0: ['#7C3AED', '#5B21B6'],
+                1: ['#D97706', '#92400E'],
+                2: ['#F59E0B', '#B45309'],
+                3: ['#9333EA', '#5B21B6'],
+                4: ['#0891B2', '#0E7490'],
+                5: ['#06B6D4', '#0E7490']
+            };
+            for (const C of cValues) {
+                const poly = clipPlane111ToCube(C, lo, hi);
+                if (poly.length >= 3) {
+                    const [fc, ec] = cColors[((C % 6) + 6) % 6];
+                    layerGroups.fngSheets.add(createPolygonMeshAndEdges(poly, fc, 0.20, ec));
+                }
+            }
+
+            // 9. Rhombic Dodecahedron — 12 exact {110} faces centered at BCC cube center (mid, mid, mid)
+            const rdFaces = [];
+            for (const sx of [-1, 1]) {
+                for (const sy of [-1, 1]) {
+                    rdFaces.push({
+                        pts: [
+                            [mid + 2*sx, mid,        mid],
+                            [mid + sx,   mid + sy,   mid + 1],
+                            [mid,        mid + 2*sy, mid],
+                            [mid + sx,   mid + sy,   mid - 1]
+                        ],
+                        isTable: sx * sy < 0
+                    });
+                }
+            }
+            for (const sx of [-1, 1]) {
+                for (const sz of [-1, 1]) {
+                    rdFaces.push({
+                        pts: [
+                            [mid + 2*sx, mid,     mid],
+                            [mid + sx,   mid + 1, mid + sz],
+                            [mid,        mid,     mid + 2*sz],
+                            [mid + sx,   mid - 1, mid + sz]
+                        ],
+                        isTable: sx * sz < 0
+                    });
+                }
+            }
+            for (const sy of [-1, 1]) {
+                for (const sz of [-1, 1]) {
+                    rdFaces.push({
+                        pts: [
+                            [mid,     mid + 2*sy, mid],
+                            [mid + 1, mid + sy,   mid + sz],
+                            [mid,     mid,        mid + 2*sz],
+                            [mid - 1, mid + sy,   mid + sz]
+                        ],
+                        isTable: sy * sz < 0
+                    });
+                }
+            }
+            for (const f of rdFaces) {
+                layerGroups.rhombicDodecahedron.add(
+                    createPolygonMeshAndEdges(f.pts, f.isTable ? '#3B82F6' : '#F59E0B', 0.16, '#334155', 0.85)
+                );
+            }
+
+            // 10. Cuboctahedron (Dual) — 12 same-parity {110} vertices around (mid, mid, mid)
+            const coEdgePts = [];
+            for (let i = 0; i < coVerts.length; i++) {
+                for (let j = i + 1; j < coVerts.length; j++) {
+                    const d = Math.hypot(
+                        coVerts[i][0] - coVerts[j][0],
+                        coVerts[i][1] - coVerts[j][1],
+                        coVerts[i][2] - coVerts[j][2]
+                    );
+                    if (Math.abs(d - Math.sqrt(8)) < 1e-4) {
+                        coEdgePts.push(new THREE.Vector3(...coVerts[i]), new THREE.Vector3(...coVerts[j]));
+                    }
+                }
+            }
+            layerGroups.cuboctahedron.add(new THREE.LineSegments(
+                new THREE.BufferGeometry().setFromPoints(coEdgePts),
+                new THREE.LineBasicMaterial({ color: '#475569', transparent: true, opacity: 0.85 })
+            ));
+
+            // Equatorial 396 Flux hexagon around (mid, mid, mid)
+            const hexEqOffsets = [[2,-2,0],[2,0,-2],[0,2,-2],[-2,2,0],[-2,0,2],[0,-2,2]];
+            const hexEq = hexEqOffsets.map(([dx, dy, dz]) => [mid + dx, mid + dy, mid + dz]);
+            for (let i = 0; i < hexEq.length; i++) {
+                const a = new THREE.Vector3(...hexEq[i]);
+                const b = new THREE.Vector3(...hexEq[(i + 1) % hexEq.length]);
+                const len = a.distanceTo(b);
+                const cyl = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.036, 0.036, len, 10),
+                    new THREE.MeshBasicMaterial({ color: '#7C3AED' })
+                );
+                cyl.position.copy(a).add(b).multiplyScalar(0.5);
+                cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+                layerGroups.cuboctahedron.add(cyl);
+            }
+            for (const [x, y, z] of coVerts) {
+                const val = V(x, y, z);
+                addNodeObject(layerGroups.cuboctahedron, x, y, z, val, getFNG(val).color, centerIsOdd, 1.04, 12);
+            }
+
+            // 11. 3D Flower of Life (12 interlocking spherical lens petals radiating from (mid, mid, mid))
+            for (let i = 0; i < coVerts.length; i++) {
+                const [x, y, z] = coVerts[i];
+                const val = V(x, y, z);
+                layerGroups.flowerOfLife.add(
+                    createPetalMesh([mid, mid, mid], coOffsets[i], getFNG(val).color, 0.33)
+                );
+            }
+
+            syncNodeDeduplication();
+        }
+
+        buildScene();
+
+        // =========================================================================
+        // 7. UI CONTROLS & TELEMETRY
+        // =========================================================================
+        updateTelemetry();
+
+        function clearActivePresetHighlight() {
+            document.querySelectorAll('.preset-btn').forEach(b => {
+                b.classList.remove('active-preset', 'active-axial');
+            });
+        }
+
+        // Clear active preset button highlight if the user manually drags the 3D scene
+        renderer.domElement.addEventListener('pointerdown', clearActivePresetHighlight);
+
+        // Layer checkboxes (strictly preserves camera angle & zoom)
+        document.querySelectorAll('.layer-check').forEach(cb => {
+            cb.addEventListener('change', () => {
+                const key = cb.dataset.layer;
+                state.layers[key] = cb.checked;
+                if (layerGroups[key]) layerGroups[key].visible = cb.checked;
+                syncNodeDeduplication();
+            });
+        });
+
+        // Extent radio buttons (properly rescales BOTH Ortho zoom AND Persp distance)
+        document.querySelectorAll('.extent-radio').forEach(rb => {
+            rb.addEventListener('change', () => {
+                if (!rb.checked) return;
+                const { elev, azim } = getCameraAngles();
+                state.extentKey = rb.value;
+                const ext = EXTENTS[state.extentKey];
+                const mid = (ext.lo + ext.hi) / 2;
+                controls.target.set(mid, mid, mid);
+                orthoCamera.zoom = ext.orthoZoom;
+                orthoCamera.updateProjectionMatrix();
+                buildScene();
+                const targetDist = state.projMode === 'persp' ? ext.perspDist : 16;
+                setCameraAngles(elev, azim, targetDist);
+            });
+        });
+
+        // Camera preset buttons
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const elev = parseFloat(btn.dataset.elev);
+                const azim = parseFloat(btn.dataset.azim);
+                clearActivePresetHighlight();
+                btn.classList.add(btn.dataset.preset === 'axial' ? 'active-axial' : 'active-preset');
+                setCameraAngles(elev, azim);
+            });
+        });
+
+        // Projection toggle (Ortho <-> Persp, preserving exact direction, framing & control feel)
+        const btnProj = document.getElementById('btn-proj');
+        btnProj.addEventListener('click', () => {
+            const { elev, azim, dist } = getCameraAngles();
+            const target = controls.target.clone();
+
+            if (state.projMode === 'ortho') {
+                state.projMode = 'persp';
+                btnProj.textContent = 'Proj: Persp';
+                const visibleHalfH = FRUSTUM_HALF / orthoCamera.zoom;
+                const newDist = visibleHalfH / Math.tan(THREE.MathUtils.degToRad(perspCamera.fov / 2));
+                activeCamera = perspCamera;
+                attachControls(activeCamera, target);
+                setCameraAngles(elev, azim, newDist);
+            } else {
+                state.projMode = 'ortho';
+                btnProj.textContent = 'Proj: Ortho';
+                const visibleHalfH = dist * Math.tan(THREE.MathUtils.degToRad(perspCamera.fov / 2));
+                orthoCamera.zoom = THREE.MathUtils.clamp(FRUSTUM_HALF / Math.max(visibleHalfH, 0.5), 0.25, 5.0);
+                orthoCamera.updateProjectionMatrix();
+                activeCamera = orthoCamera;
+                attachControls(activeCamera, target);
+                setCameraAngles(elev, azim, 16);
+            }
+        });
+
+        // Digits ON/OFF toggle
+        const btnDigits = document.getElementById('btn-digits');
+        btnDigits.addEventListener('click', () => {
+            state.showDigits = !state.showDigits;
+            btnDigits.textContent = state.showDigits ? 'Digits: ON' : 'Digits: OFF';
+            buildScene();
+        });
+
+        // Save Current View (PNG)
+        document.getElementById('btn-save').addEventListener('click', () => {
+            renderer.render(scene, activeCamera);
+            const { elev, azim } = getCameraAngles();
+            const dataUrl = renderer.domElement.toDataURL('image/png');
+            const link = document.createElement('a');
+            link.download = `Rodin3D_View_elev${Math.round(elev)}_azim${Math.round(azim)}.png`;
+            link.href = dataUrl;
+            link.click();
+        });
+
+        // Mobile sidebar drawer
+        const sidebar = document.getElementById('sidebar');
+        document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+            sidebar.classList.remove('-translate-x-full');
+        });
+        document.getElementById('mobile-close-btn').addEventListener('click', () => {
+            sidebar.classList.add('-translate-x-full');
+        });
+
+        // =========================================================================
+        // 8. RAYCASTER HOVER TOOLTIP (WITH VIEWPORT BOUNDARY CLAMPING)
+        // =========================================================================
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+        const tooltip = document.getElementById('node-tooltip');
+
+        renderer.domElement.addEventListener('pointermove', (e) => {
+            const rect = renderer.domElement.getBoundingClientRect();
+            pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+            raycaster.setFromCamera(pointer, activeCamera);
+            // Only raycast against truly visible nodes (checking both object.visible and parent.visible)
+            const visibleTargets = hoverTargets.filter(obj => obj.visible && obj.parent && obj.parent.visible);
+            const hits = raycaster.intersectObjects(visibleTargets, false);
+
+            if (hits.length > 0) {
+                const d = hits[0].object.userData;
+                tooltip.innerHTML =
+                    `<div><span class="text-slate-400">Coord:</span> <strong class="font-mono">(${d.x}, ${d.y}, ${d.z})</strong></div>` +
+                    `<div><span class="text-slate-400">Digit V:</span> <strong class="text-sm">${d.val}</strong></div>` +
+                    `<div><span class="text-slate-400">Polarity:</span> <strong>${d.polarity}</strong></div>` +
+                    `<div><span class="text-slate-400">FNG:</span> <strong style="color:${d.fngColor}">${d.fng}</strong></div>`;
+                tooltip.classList.remove('hidden');
+
+                // Clamp tooltip inside viewport bounds
+                const pad = 12;
+                const tw = tooltip.offsetWidth || 170;
+                const th = tooltip.offsetHeight || 96;
+                let tx = e.clientX + 14;
+                let ty = e.clientY + 14;
+                if (tx + tw + pad > window.innerWidth) tx = e.clientX - tw - 14;
+                if (ty + th + pad > window.innerHeight) ty = e.clientY - th - 14;
+                tx = Math.max(pad, tx);
+                ty = Math.max(pad, ty);
+                tooltip.style.left = `${tx}px`;
+                tooltip.style.top = `${ty}px`;
+            } else {
+                tooltip.classList.add('hidden');
+            }
+        });
+
+        renderer.domElement.addEventListener('pointerleave', () => {
+            tooltip.classList.add('hidden');
+        });
+
+        // =========================================================================
+        // 9. RESIZE HANDLER & ANIMATION LOOP
+        // =========================================================================
+        function onResize() {
+            const w = Math.max(container.clientWidth, 1);
+            const h = Math.max(container.clientHeight, 1);
+            aspect = w / h;
+            orthoCamera.left = -FRUSTUM_HALF * aspect;
+            orthoCamera.right = FRUSTUM_HALF * aspect;
+            orthoCamera.top = FRUSTUM_HALF;
+            orthoCamera.bottom = -FRUSTUM_HALF;
+            orthoCamera.updateProjectionMatrix();
+
+            perspCamera.aspect = aspect;
+            perspCamera.updateProjectionMatrix();
+
+            renderer.setSize(w, h);
+        }
+        window.addEventListener('resize', onResize);
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (controls) controls.update();
+            renderer.render(scene, activeCamera);
+        }
+
+        let appStarted = false;
+        function startApp() {
+            if (appStarted) return;
+            appStarted = true;
+            onResize();
+            animate();
+        }
+
+        window.onload = startApp;
+        if (document.readyState === 'complete') {
+            startApp();
+        }
+    </script>
+</body>
+</html>
